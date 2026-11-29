@@ -7,12 +7,13 @@ import 'package:logging/logging.dart';
 
 import 'api.dart';
 import 'api.g.dart';
+import 'darwin_central_manager.dart';
 import 'gatt_impl.dart';
 
 Logger get _logger => Logger('CentralManager');
 
 final class CentralManagerImpl
-    implements CentralManager, CentralManagerFlutterApi {
+    implements DarwinCentralManager, CentralManagerFlutterApi {
   final CentralManagerHostApi _api;
   final StreamController<BluetoothLowEnergyStateChangedEventArgs>
   _stateChangedController;
@@ -70,11 +71,14 @@ final class CentralManagerImpl
   }
 
   @override
-  Future<void> startDiscovery({List<UUID>? serviceUUIDs}) async {
+  Future<void> startDiscovery({
+    List<UUID>? serviceUUIDs,
+    bool allowDuplicates = true,
+  }) async {
     final serviceUUIDsArgs =
         serviceUUIDs?.map((uuid) => uuid.toArgs()).toList() ?? [];
     _logger.info('startDiscovery: $serviceUUIDsArgs');
-    await _api.startDiscovery(serviceUUIDsArgs);
+    await _api.startDiscovery(serviceUUIDsArgs, allowDuplicates);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:bluetooth_low_energy_platform_interface/bluetooth_low_energy_platform_interface.dart';
 
 import 'api.g.dart';
+import 'darwin_advertisement.dart';
 import 'central_impl.dart';
 import 'gatt_impl.dart';
 import 'peripheral_impl.dart';
@@ -59,8 +60,9 @@ extension GATTCharacteristicPropertyArgsX on GATTCharacteristicPropertyArgs {
 
 extension AdvertisementArgsX on AdvertisementArgs {
   Advertisement toAdvertisement() {
-    return Advertisement(
+    return DarwinAdvertisement(
       name: nameArgs,
+      rawManufacturerData: manufacturerSpecificDataArgs,
       serviceUUIDs: serviceUUIDsArgs
           .map((args) => UUID.fromString(args))
           .toList(),
@@ -76,7 +78,7 @@ extension AdvertisementArgsX on AdvertisementArgs {
 
 extension PeripheralArgsX on PeripheralArgs {
   Peripheral toPeripheral() {
-    return PeripheralImpl(uuid: UUID.fromString(uuidArgs));
+    return PeripheralImpl(uuid: UUID.fromString(uuidArgs), name: nameArgs);
   }
 }
 

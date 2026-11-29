@@ -83,8 +83,9 @@ class CentralArgs {
 
 class PeripheralArgs {
   final String uuidArgs;
+  final String? nameArgs;
 
-  PeripheralArgs(this.uuidArgs);
+  PeripheralArgs(this.uuidArgs, this.nameArgs);
 }
 
 class GATTDescriptorArgs {
@@ -188,7 +189,7 @@ abstract class CentralManagerHostApi {
   BluetoothLowEnergyStateArgs getState();
   @async
   void showAppSettings();
-  void startDiscovery(List<String> serviceUUIDsArgs);
+  void startDiscovery(List<String> serviceUUIDsArgs, bool allowDuplicatesArgs);
   void stopDiscovery();
   List<PeripheralArgs> retrieveConnectedPeripherals();
   @async

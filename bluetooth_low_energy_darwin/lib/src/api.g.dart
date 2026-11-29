@@ -194,13 +194,17 @@ class CentralArgs {
 class PeripheralArgs {
   PeripheralArgs({
     required this.uuidArgs,
+    this.nameArgs,
   });
 
   String uuidArgs;
 
+  String? nameArgs;
+
   List<Object?> _toList() {
     return <Object?>[
       uuidArgs,
+      nameArgs,
     ];
   }
 
@@ -211,6 +215,7 @@ class PeripheralArgs {
     result as List<Object?>;
     return PeripheralArgs(
       uuidArgs: result[0]! as String,
+      nameArgs: result[1] as String?,
     );
   }
 
@@ -829,14 +834,14 @@ class CentralManagerHostApi {
     }
   }
 
-  Future<void> startDiscovery(List<String> serviceUUIDsArgs) async {
+  Future<void> startDiscovery(List<String> serviceUUIDsArgs, bool allowDuplicatesArgs) async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.bluetooth_low_energy_darwin.CentralManagerHostApi.startDiscovery$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[serviceUUIDsArgs]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[serviceUUIDsArgs, allowDuplicatesArgs]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {
