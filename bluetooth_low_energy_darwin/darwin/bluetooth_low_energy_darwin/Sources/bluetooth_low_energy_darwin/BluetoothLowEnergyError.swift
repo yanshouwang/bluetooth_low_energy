@@ -11,4 +11,5 @@ enum BluetoothLowEnergyError: Error {
     case unknown
     case unsupported
     case illegalArgument
+    case illegalState
 }

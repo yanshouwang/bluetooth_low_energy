@@ -43,6 +43,10 @@ class CBPeripheralDelegateImpl: NSObject, CBPeripheralDelegate {
         self.mCentralManager.didWriteCharacteristicValue(peripheral: peripheral, characteristic: characteristic, error: error)
     }
     
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        self.mCentralManager.isReadyToSendWriteWithoutResponse(peripheral: peripheral)
+    }
+
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         self.mCentralManager.didUpdateCharacteristicNotificationState(peripheral: peripheral, characteristic: characteristic, error: error)
     }

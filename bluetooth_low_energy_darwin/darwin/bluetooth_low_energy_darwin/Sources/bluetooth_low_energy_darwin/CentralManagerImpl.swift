@@ -17,6 +17,13 @@ import FlutterMacOS
 #endif
 
 class CentralManagerImpl: CentralManagerHostApi {
+    private struct PendingWrite {
+        let characteristic: CBCharacteristic
+        let data: Data
+        let completion: (Result<Void, Error>) -> Void
+    }
+
+    private var mPendingWrites: [String: [PendingWrite]] = [:]
     private let mApi: CentralManagerFlutterApi
     
     private lazy var mCentralManager = CBCentralManager()
@@ -83,7 +90,7 @@ class CentralManagerImpl: CentralManagerHostApi {
         self.mDiscoverCharacteristicsCompletions.removeAll()
         self.mDiscoverDescriptorsCompletions.removeAll()
         self.mReadCharacteristicCompletions.removeAll()
-        self.mWriteCharacteristicCompletions.removeAll()
+        self.failAllPendingWrites(error: BluetoothLowEnergyError.unknown)
         self.mSetCharacteristicNotifyStateCompletions.removeAll()
         self.mReadDescriptorCompletions.removeAll()
         self.mWriteDescriptorCompletions.removeAll()
@@ -148,6 +155,7 @@ class CentralManagerImpl: CentralManagerHostApi {
     func disconnect(uuidArgs: String, completion: @escaping (Result<Void, Error>) -> Void) {
         do {
             let peripheral = try self.retrievePeripheral(uuidArgs: uuidArgs)
+            self.failPendingWrites(uuidArgs: uuidArgs, error: BluetoothLowEnergyError.unknown)
             self.mCentralManager.cancelPeripheralConnection(peripheral)
             self.mDisconnectCompletions[uuidArgs] = completion
         } catch {
@@ -233,9 +241,19 @@ class CentralManagerImpl: CentralManagerHostApi {
             let characteristic = try self.retrieveCharacteristic(uuidArgs: uuidArgs, hashCodeArgs: hashCodeArgs)
             let data = valueArgs.data
             let type = typeArgs.toWriteType()
-            peripheral.writeValue(data, for: characteristic, type: type)
-            if type == .withResponse { self.mWriteCharacteristicCompletions[uuidArgs, default: [:]][hashCodeArgs] = completion }
-            else { completion(.success(())) }
+            guard peripheral.state == .connected, self.mCentralManager.state == .poweredOn else {
+                throw BluetoothLowEnergyError.illegalState
+            }
+            if type == .withResponse {
+                self.mWriteCharacteristicCompletions[uuidArgs, default: [:]][hashCodeArgs] = completion
+                peripheral.writeValue(data, for: characteristic, type: type)
+            } else if self.mPendingWrites[uuidArgs] == nil && peripheral.canSendWriteWithoutResponse {
+                peripheral.writeValue(data, for: characteristic, type: type)
+                completion(.success(()))
+            } else {
+                let write = PendingWrite(characteristic: characteristic, data: data, completion: completion)
+                self.mPendingWrites[uuidArgs, default: []].append(write)
+            }
         } catch {
             completion(.failure(error))
         }
@@ -278,6 +296,9 @@ class CentralManagerImpl: CentralManagerHostApi {
     
     func didUpdateState(central: CBCentralManager) {
         let state = central.state
+        if state != .poweredOn {
+            self.failAllPendingWrites(error: BluetoothLowEnergyError.unknown)
+        }
         let stateArgs = state.toArgs()
         self.mApi.onStateChanged(stateArgs: stateArgs) { _ in }
     }
@@ -338,11 +359,7 @@ class CentralManagerImpl: CentralManagerHostApi {
             let completions = readCharacteristicCompletions!.values
             for completion in completions { completion(.failure(errorNotNil)) }
         }
-        let writeCharacteristicCompletions = self.mWriteCharacteristicCompletions.removeValue(forKey: uuidArgs)
-        if writeCharacteristicCompletions != nil {
-            let completions = writeCharacteristicCompletions!.values
-            for completion in completions { completion(.failure(errorNotNil)) }
-        }
+        self.failPendingWrites(uuidArgs: uuidArgs, error: errorNotNil)
         let notifyCharacteristicCompletions = self.mSetCharacteristicNotifyStateCompletions.removeValue(forKey: uuidArgs)
         if notifyCharacteristicCompletions != nil {
             let completions = notifyCharacteristicCompletions!.values
@@ -513,6 +530,31 @@ class CentralManagerImpl: CentralManagerHostApi {
         else { completion(.failure(error!)) }
     }
     
+    func isReadyToSendWriteWithoutResponse(peripheral: CBPeripheral) {
+        let uuidArgs = peripheral.identifier.toArgs()
+        guard let writes = self.mPendingWrites.removeValue(forKey: uuidArgs) else { return }
+        for (index, write) in writes.enumerated() {
+            guard peripheral.canSendWriteWithoutResponse else {
+                self.mPendingWrites[uuidArgs] = Array(writes[index...])
+                return
+            }
+            peripheral.writeValue(write.data, for: write.characteristic, type: .withoutResponse)
+            write.completion(.success(()))
+        }
+    }
+
+    private func failPendingWrites(uuidArgs: String, error: Error) {
+        let writes = self.mPendingWrites.removeValue(forKey: uuidArgs) ?? []
+        let responses = self.mWriteCharacteristicCompletions.removeValue(forKey: uuidArgs) ?? [:]
+        for write in writes { write.completion(.failure(error)) }
+        for completion in responses.values { completion(.failure(error)) }
+    }
+
+    private func failAllPendingWrites(error: Error) {
+        let uuids = Set(self.mPendingWrites.keys).union(self.mWriteCharacteristicCompletions.keys)
+        for uuid in uuids { self.failPendingWrites(uuidArgs: uuid, error: error) }
+    }
+
     private func retrievePeripheral(uuidArgs: String) throws -> CBPeripheral {
         guard let peripheral = self.mPeripherals[uuidArgs] else { throw BluetoothLowEnergyError.illegalArgument }
         return peripheral
