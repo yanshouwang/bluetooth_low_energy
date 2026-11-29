@@ -194,13 +194,17 @@ class CentralArgs {
 class PeripheralArgs {
   PeripheralArgs({
     required this.uuidArgs,
+    this.nameArgs,
   });
 
   String uuidArgs;
 
+  String? nameArgs;
+
   List<Object?> _toList() {
     return <Object?>[
       uuidArgs,
+      nameArgs,
     ];
   }
 
@@ -211,6 +215,7 @@ class PeripheralArgs {
     result as List<Object?>;
     return PeripheralArgs(
       uuidArgs: result[0]! as String,
+      nameArgs: result[1] as String?,
     );
   }
 
