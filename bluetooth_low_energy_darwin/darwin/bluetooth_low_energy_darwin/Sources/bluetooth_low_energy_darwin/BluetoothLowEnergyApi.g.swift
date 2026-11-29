@@ -686,7 +686,7 @@ protocol CentralManagerHostApi {
   func initialize() throws
   func getState() throws -> BluetoothLowEnergyStateArgs
   func showAppSettings(completion: @escaping (Result<Void, Error>) -> Void)
-  func startDiscovery(serviceUUIDsArgs: [String]) throws
+  func startDiscovery(serviceUUIDsArgs: [String], allowDuplicatesArgs: Bool) throws
   func stopDiscovery() throws
   func retrieveConnectedPeripherals() throws -> [PeripheralArgs]
   func connect(uuidArgs: String, completion: @escaping (Result<Void, Error>) -> Void)
@@ -756,8 +756,9 @@ class CentralManagerHostApiSetup {
       startDiscoveryChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let serviceUUIDsArgsArg = args[0] as! [String]
+        let allowDuplicatesArgsArg = args[1] as! Bool
         do {
-          try api.startDiscovery(serviceUUIDsArgs: serviceUUIDsArgsArg)
+          try api.startDiscovery(serviceUUIDsArgs: serviceUUIDsArgsArg, allowDuplicatesArgs: allowDuplicatesArgsArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))

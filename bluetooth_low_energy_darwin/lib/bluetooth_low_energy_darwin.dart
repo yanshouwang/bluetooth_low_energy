@@ -4,6 +4,7 @@ import 'src/central_manager_impl.dart';
 import 'src/peripheral_manager_impl.dart';
 
 export 'src/darwin_advertisement.dart';
+export 'src/darwin_central_manager.dart';
 export 'src/darwin_peripheral.dart';
 
 abstract class BluetoothLowEnergyDarwinPlugin {

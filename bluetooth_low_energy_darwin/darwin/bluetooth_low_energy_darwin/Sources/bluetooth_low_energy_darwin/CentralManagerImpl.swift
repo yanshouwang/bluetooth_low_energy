@@ -120,9 +120,9 @@ class CentralManagerImpl: CentralManagerHostApi {
 #endif
     }
     
-    func startDiscovery(serviceUUIDsArgs: [String]) throws {
+    func startDiscovery(serviceUUIDsArgs: [String], allowDuplicatesArgs: Bool) throws {
         let serviceUUIDs = serviceUUIDsArgs.isEmpty ? nil : serviceUUIDsArgs.map { serviceUUIDArgs in serviceUUIDArgs.toCBUUID() }
-        let options = [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+        let options = [CBCentralManagerScanOptionAllowDuplicatesKey: allowDuplicatesArgs]
         self.mCentralManager.scanForPeripherals(withServices: serviceUUIDs, options: options)
     }
     
